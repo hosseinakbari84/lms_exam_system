@@ -20,16 +20,17 @@ class AutoGradingEngine:
                 return question.max_score
             return 0.0
 
+        
         elif question.question_type == QuestionType.NUMERICAL:
             try:
-                numeric_val = float(student_answer)
+                numeric_val = float(str(student_answer).strip())
                 expected_val = float(question.correct_answer)
                 delta = abs(numeric_val - expected_val)
                 if delta <= question.tolerance:
                     return question.max_score
                 return 0.0
             except (ValueError, TypeError):
-                return 0.0
+                return 0.0    
 
         return 0.0
 
