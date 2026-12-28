@@ -36,7 +36,7 @@ class AutoGradingEngine:
 
 class ExamSessionManager:
     MAX_PERMISSIBLE_TAB_SWITCHES = 3
-    DEFAULT_PASSING_SCORE = 50.0
+    DEFAULT_PASSING_SCORE = 95.0  # Mistaken passing score change
 
     def __init__(self):
         self.exams: Dict[str, Exam] = {}
