@@ -75,3 +75,49 @@ def test_proctoring_tab_switch_disqualification(python_exam):
 
     assert sub.status == SubmissionStatus.DISQUALIFIED
     assert sub.obtained_score == 0.0
+
+def test_single_attempt_exam_blocks_retry(python_exam):
+    """T4: Ensure a student cannot retake a single-attempt exam."""
+    manager = ExamSessionManager()
+    manager.register_exam(python_exam)
+    now = datetime(2025, 6, 1, 10, 0, 0)
+
+    first_sub = manager.start_exam(python_exam.id, "STU-200", now)
+    manager.submit_and_evaluate_exam(
+        first_sub.id,
+        {"Q1": "True", "Q2": "256", "Q3": "None"},
+        now + timedelta(minutes=15),
+    )
+
+    with pytest.raises(MaxAttemptsExceededError):
+        manager.start_exam(
+            python_exam.id,
+            "STU-200",
+            now + timedelta(minutes=20),
+        )
+
+@pytest.mark.slow
+def test_bulk_exam_grading_performance(python_exam):
+    """T5: Heavy test grading hundreds of exam submissions in batch."""
+    manager = ExamSessionManager()
+    manager.register_exam(python_exam)
+    start_time = datetime(2025, 6, 1, 10, 0, 0)
+    submit_time = start_time + timedelta(minutes=20)
+    sample_answers = {"Q1": "True", "Q2": "256.05", "Q3": "None"}
+
+    total_students = 500
+    for idx in range(total_students):
+        sub = manager.start_exam(
+            python_exam.id,
+            f"STU-BULK-{idx}",
+            start_time,
+        )
+        score = manager.submit_and_evaluate_exam(
+            sub.id,
+            sample_answers,
+            submit_time,
+        )
+        assert score == 40.0
+        assert sub.status == SubmissionStatus.GRADED
+
+    assert len(manager.submissions) == total_students        
