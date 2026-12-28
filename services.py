@@ -1,4 +1,4 @@
-from typing import List, Dict
+from typing import List, Dict, Any
 from datetime import datetime, timedelta
 from exceptions import (
     ValidationError, ExamTimeoutError, MaxAttemptsExceededError,
@@ -36,6 +36,7 @@ class AutoGradingEngine:
 
 class ExamSessionManager:
     MAX_PERMISSIBLE_TAB_SWITCHES = 3
+    DEFAULT_PASSING_SCORE = 50.0
 
     def __init__(self):
         self.exams: Dict[str, Exam] = {}
