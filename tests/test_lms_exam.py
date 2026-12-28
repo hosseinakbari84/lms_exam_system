@@ -7,14 +7,28 @@ from exceptions import (
 from models import Question, QuestionType, SubmissionStatus
 from services import AutoGradingEngine, ExamSessionManager
 
-@pytest.mark.parametrize("given_ans,expected_score", [
-    (256.0, 20.0),
-    (256.05, 20.0), # within 0.1 tolerance
-    (260.0, 0.0),   # outside tolerance
-    ("invalid", 0.0)
-])
+@pytest.mark.parametrize(
+    "given_ans,expected_score",
+    [
+        (256.0, 20.0),      # exact numeric answer
+        ("256", 20.0),      # exact string numeric answer
+        (256.05, 20.0),     # within positive tolerance (+0.05 <= 0.1)
+        (255.95, 20.0),     # within negative tolerance (-0.05 <= 0.1)
+        (260.0, 0.0),       # outside positive tolerance
+        (255.8, 0.0),       # outside negative tolerance
+        ("invalid", 0.0),   # non-numeric invalid input
+        ("", 0.0),          # empty string input
+        (None, 0.0),        # None input
+    ],
+)
 def test_numerical_question_grading(given_ans, expected_score):
-    q = Question(prompt="Calculate 2**8", question_type=QuestionType.NUMERICAL, max_score=20.0, correct_answer=256.0, tolerance=0.1)
+    q = Question(
+        prompt="Calculate 2**8",
+        question_type=QuestionType.NUMERICAL,
+        max_score=20.0,
+        correct_answer=256.0,
+        tolerance=0.1,
+    )
     score = AutoGradingEngine.grade_answer(q, given_ans)
     assert score == expected_score
 
@@ -37,19 +51,27 @@ def test_exam_submission_timeout_rejected(python_exam):
     now = datetime(2025, 6, 1, 10, 0, 0)
 
     sub = manager.start_exam(python_exam.id, "STU-88", now)
-    # Submitted after 35 minutes (limit is 30 mins)
+    # Submitted after 35 minutes (limit is 30 mins + 30s network buffer)
     with pytest.raises(ExamTimeoutError):
         manager.submit_and_evaluate_exam(sub.id, {}, now + timedelta(minutes=35))
+
+    assert sub.status == SubmissionStatus.DISQUALIFIED
 
 def test_proctoring_tab_switch_disqualification(python_exam):
     manager = ExamSessionManager()
     manager.register_exam(python_exam)
-    sub = manager.start_exam(python_exam.id, "STU-100", datetime.utcnow())
+    now = datetime(2025, 6, 1, 10, 0, 0)
+    sub = manager.start_exam(python_exam.id, "STU-100", now)
 
-    manager.log_proctoring_violation(sub.id) # 1
-    manager.log_proctoring_violation(sub.id) # 2
-    manager.log_proctoring_violation(sub.id) # 3
+    manager.log_proctoring_violation(sub.id)  # 1
+    manager.log_proctoring_violation(sub.id)  # 2
+    manager.log_proctoring_violation(sub.id)  # 3
+    assert sub.status == SubmissionStatus.IN_PROGRESS
+    assert sub.tab_switch_violations == 3
 
     # 4th violation exceeds limit of 3
     with pytest.raises(StudentDisqualifiedError):
         manager.log_proctoring_violation(sub.id)
+
+    assert sub.status == SubmissionStatus.DISQUALIFIED
+    assert sub.obtained_score == 0.0
