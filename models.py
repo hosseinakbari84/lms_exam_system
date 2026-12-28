@@ -8,6 +8,7 @@ class QuestionType(Enum):
     MULTIPLE_CHOICE = "multiple_choice"
     NUMERICAL = "numerical"
     TRUE_FALSE = "true_false"
+    ESSAY = "essay"
 
 class SubmissionStatus(Enum):
     NOT_STARTED = "not_started"
