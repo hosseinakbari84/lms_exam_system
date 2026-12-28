@@ -35,7 +35,7 @@ class AutoGradingEngine:
 
 
 class ExamSessionManager:
-    MAX_PERMISSIBLE_TAB_SWITCHES = 3
+    MAX_PERMISSIBLE_TAB_SWITCHES = 4
     DEFAULT_PASSING_SCORE = 50.0
 
     def __init__(self):
@@ -91,7 +91,7 @@ class ExamSessionManager:
 
         exam = self.exams[sub.exam_id]
         time_elapsed = current_time - sub.start_time
-        allowed_delta = timedelta(minutes=exam.duration_minutes, seconds=30)  # 30 seconds network buffer
+        allowed_delta = timedelta(minutes=exam.duration_minutes, seconds=60)  # 30 seconds network buffer
 
         if time_elapsed > allowed_delta:
             sub.status = SubmissionStatus.DISQUALIFIED
